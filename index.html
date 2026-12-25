@@ -519,6 +519,17 @@ button{font-family:inherit;cursor:pointer}
 .td-fb.good{color:#1d6b45;font-weight:600}
 .td-fb.bad{color:#a02a1c;font-weight:600}
 
+/* تدبير — بنك الكلمات */
+.td-bank{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px;padding-top:12px;border-top:1px dashed #e0d6bd;min-height:44px}
+.td-word{font-family:"AmiriQuran",serif;font-size:20px;line-height:1.6;color:#20321f;background:#fff;border:1px solid #d8cbab;border-radius:10px;padding:4px 12px;box-shadow:0 1px 2px rgba(31,54,41,.06);font-weight:400}
+.td-word:active{background:#f3eedd}
+.td-word.used{opacity:.26;background:#f4efe2;box-shadow:none}
+.td-slot{display:inline-block;direction:rtl;border:0;border-bottom:2px dashed #b9a97f;background:#f6f1e2;color:#0d6b4f;font-family:"AmiriQuran",serif;font-size:21px;line-height:1.5;text-align:center;padding:0 6px;margin:0 2px;border-radius:7px 7px 0 0;vertical-align:middle;min-height:34px}
+.td-slot.filled{background:#eef6ee;border-bottom-color:#0d6b4f;color:#0d6b4f}
+.td-slot.hint:empty::after{content:attr(data-hint);color:#a4916a}
+.td-slot.ok{border-bottom-color:#2f7a58;background:#e3f4e8;color:#14513d}
+.td-slot.bad{border-bottom-color:#c0392b;background:#fde8e6;color:#8e2118}
+
 </style>
 </head>
 <body>
@@ -644,8 +655,10 @@ button{font-family:inherit;cursor:pointer}
     <div class="td-ctrl">
       <select id="tdSurah" class="td-sel" aria-label="السورة"></select>
     </div>
+
     <div class="td-card">
       <div class="td-ayah" id="tdAyah"></div>
+      <div class="td-bank" id="tdBank"></div>
       <div class="td-note" id="tdNote"></div>
     </div>
     <div class="td-actions">
@@ -2391,15 +2404,17 @@ window.QASAS = {
   }, { passive: true });
 })();
 
-/* تدبير — آية كاملة بكلمات ناقصة */
+/* تدبير — آية كاملة بكلمات ناقصة + بنك كلمات تختار منه */
 (function () {
   'use strict';
   const $ = (id) => document.getElementById(id);
   const ar = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[+d]);
   const KEY = 'annq.tadbir';
   const MAXW = 30;
+  const DIFF = 3; // عدد الكلمات الناقصة ثابت
 
   const panel = $('tdPanel'), ayahEl = $('tdAyah'), noteEl = $('tdNote'), fbEl = $('tdFb'), scoreEl = $('tdScore');
+  const bankEl = $('tdBank');
   if (!panel) return;
 
   function loadSt() {
@@ -2408,8 +2423,10 @@ window.QASAS = {
   let st = loadSt();
   function saveSt() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
 
-  let diff = 3, cur = null, checked = false, juzPages = null;
+  let cur = null, checked = false;
   const segCache = {};
+
+  const buzz = (ms) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
 
   const norm = (s) => String(s)
     .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')
@@ -2456,21 +2473,11 @@ window.QASAS = {
     return out;
   }
 
-  function pagesOfJuz(j) {
-    if (!juzPages) {
-      juzPages = {};
-      state.data.pages.forEach((p, i) => { (juzPages[p.j] = juzPages[p.j] || []).push(i + 1); });
-    }
-    return juzPages[j] || [];
-  }
-
   function pick() {
     const surah = +$('tdSurah').value || 0;
-    const juz = 0;
     for (let t = 0; t < 80; t++) {
       let page;
-      if (juz) { const ps = pagesOfJuz(juz); if (!ps.length) return null; page = ps[(Math.random() * ps.length) | 0]; }
-      else if (surah) { const s = state.data.surahs[surah - 1]; page = s.p + ((Math.random() * (s.pe - s.p + 1)) | 0); }
+      if (surah) { const s = state.data.surahs[surah - 1]; page = s.p + ((Math.random() * (s.pe - s.p + 1)) | 0); }
       else page = 1 + ((Math.random() * 604) | 0);
       const cands = completeAyahs(page).filter((x) => !surah || x.s === surah);
       if (cands.length) return cands[(Math.random() * cands.length) | 0];
@@ -2480,19 +2487,56 @@ window.QASAS = {
 
   function paintScore() { scoreEl.textContent = 'خلصت ' + ar(st.ok) + ' آية صح'; }
 
+  function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; const t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+
+  /* ---------- بنك الكلمات ---------- */
+  function buildBank() {
+    const bank = [];
+    const taken = {};
+    cur.blanks.forEach((i) => { taken[norm(cur.words[i])] = 1; bank.push({ w: cur.words[i], used: false }); });
+    const pool = [];
+    const seen = {};
+    cur.words.forEach((w, i) => {
+      if (cur.blanks.indexOf(i) >= 0) return;
+      const n = norm(w);
+      if (n.length < 2 || seen[n] || taken[n]) return;
+      seen[n] = 1; pool.push(w);
+    });
+    shuffle(pool);
+    const need = Math.min(pool.length, 3);
+    for (let t = 0; t < need; t++) bank.push({ w: pool[t], used: false });
+    return shuffle(bank);
+  }
+
+  function renderBank() {
+    if (!bankEl) return;
+    bankEl.innerHTML = '';
+    cur.bank.forEach((it, k) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'td-word' + (it.used ? ' used' : '');
+      b.dataset.k = String(k);
+      b.textContent = it.w;
+      bankEl.appendChild(b);
+    });
+  }
+
   function renderAyah() {
     ayahEl.innerHTML = '';
     cur.words.forEach((w, i) => {
       if (cur.blanks.indexOf(i) >= 0) {
-        const inp = document.createElement('input');
-        inp.type = 'text';
-        inp.className = 'td-in';
-        inp.dataset.i = String(i);
-        inp.autocomplete = 'off';
-        inp.spellcheck = false;
-        inp.setAttribute('aria-label', 'الكلمة الناقصة ' + ar(cur.blanks.indexOf(i) + 1));
-        inp.style.width = Math.max(2.2, norm(w).length * 0.78) + 'em';
-        ayahEl.appendChild(inp);
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'td-slot';
+        b.dataset.i = String(i);
+        b.setAttribute('aria-label', 'الكلمة الناقصة ' + ar(cur.blanks.indexOf(i) + 1));
+        b.style.minWidth = Math.max(2.4, norm(w).length * 0.85) + 'em';
+        const k = cur.slots[i];
+        if (k !== null && k !== undefined) { b.textContent = cur.bank[k].w; b.classList.add('filled'); }
+        ayahEl.appendChild(b);
       } else {
         const sp = document.createElement('span');
         sp.className = 'td-w';
@@ -2507,6 +2551,7 @@ window.QASAS = {
       e.textContent = '…';
       ayahEl.appendChild(e);
     }
+    renderBank();
   }
 
   function start() {
@@ -2515,41 +2560,79 @@ window.QASAS = {
     let words = g.t.split(/\s+/).filter(Boolean);
     let long = false;
     if (words.length > MAXW) { words = words.slice(0, MAXW); long = true; }
-    const k = diff === 'p20'
-      ? Math.max(1, Math.round(words.length * 0.2))
-      : Math.min(diff, Math.max(1, words.length - 1));
+    const k = Math.min(DIFF, Math.max(1, words.length - 1));
     const pool = [];
     for (let i = 1; i < words.length; i++) pool.push(i);
     const idx = [];
     while (idx.length < k && pool.length) idx.push(pool.splice((Math.random() * pool.length) | 0, 1)[0]);
     idx.sort((a, b) => a - b);
-    cur = { s: g.s, a: g.a, words: words, blanks: idx, long: long, solved: false };
+    const slots = {};
+    idx.forEach((i) => { slots[i] = null; });
+    cur = { s: g.s, a: g.a, words: words, blanks: idx, slots: slots, long: long, solved: false, bank: [] };
+    cur.bank = buildBank();
     checked = false;
     fbEl.textContent = '';
     fbEl.className = 'td-fb';
-    renderAyah();
-    const sname = (state.data.surahs[g.s - 1] || {}).name || '';
     noteEl.textContent = long ? 'أول ' + ar(MAXW) + ' كلمة' : '';
-    const first = ayahEl.querySelector('.td-in');
-    if (first) first.focus();
+    renderAyah();
+  }
+
+  function firstEmpty() {
+    for (let t = 0; t < cur.blanks.length; t++) {
+      const i = cur.blanks[t];
+      const v = cur.slots[i];
+      if (v === null || v === undefined) return i;
+    }
+    return -1;
+  }
+
+  function slotEl(i) { return ayahEl.querySelector('.td-slot[data-i="' + i + '"]'); }
+
+  function placeWord(k) {
+    if (!cur || checked) return;
+    const it = cur.bank[k];
+    if (!it || it.used) return;
+    const i = firstEmpty();
+    if (i < 0) { fbEl.textContent = 'الخانات كلها مليانة — دوسي على كلمة في الآية ترجع البنك'; fbEl.className = 'td-fb'; return; }
+    it.used = true;
+    cur.slots[i] = k;
+    const s = slotEl(i);
+    if (s) { s.textContent = it.w; s.classList.add('filled'); s.classList.remove('hint'); s.removeAttribute('data-hint'); }
+    fbEl.textContent = '';
+    fbEl.className = 'td-fb';
+    renderBank();
+    buzz(8);
+  }
+
+  function pullWord(i) {
+    if (!cur || checked) return;
+    const k = cur.slots[i];
+    if (k === null || k === undefined) return;
+    cur.bank[k].used = false;
+    cur.slots[i] = null;
+    const s = slotEl(i);
+    if (s) { s.textContent = ''; s.classList.remove('filled', 'ok', 'bad', 'hint'); }
+    fbEl.textContent = '';
+    fbEl.className = 'td-fb';
+    renderBank();
+    buzz(8);
   }
 
   function check() {
     if (!cur || checked) return;
-    const inputs = [].slice.call(ayahEl.querySelectorAll('.td-in'));
     let all = true;
-    inputs.forEach((inp) => {
-      const i = +inp.dataset.i, want = cur.words[i];
-      const ok = norm(inp.value).length > 0 && norm(inp.value) === norm(want);
-      inp.classList.toggle('ok', ok);
-      inp.classList.toggle('bad', !ok);
-      inp.disabled = true;
+    cur.blanks.forEach((i) => {
+      const s = slotEl(i);
+      const k = cur.slots[i];
+      const got = (k === null || k === undefined) ? '' : cur.bank[k].w;
+      const ok = !!got && norm(got) === norm(cur.words[i]);
+      if (s) { s.classList.toggle('ok', ok); s.classList.toggle('bad', !ok); s.classList.remove('hint'); }
       if (!ok) {
         all = false;
         const c = document.createElement('span');
         c.className = 'td-correct';
-        c.textContent = want;
-        inp.insertAdjacentElement('afterend', c);
+        c.textContent = cur.words[i];
+        if (s) s.insertAdjacentElement('afterend', c);
       }
     });
     checked = true;
@@ -2557,19 +2640,26 @@ window.QASAS = {
       if (!cur.solved) { cur.solved = true; st.ok++; saveSt(); paintScore(); }
       fbEl.textContent = 'ما شاء الله — الآية صح ✓';
       fbEl.className = 'td-fb good';
+      buzz([18, 40, 18]);
     } else {
       fbEl.textContent = 'الإجابة الصح مكتوبة جنب الخانات الحمرا';
       fbEl.className = 'td-fb bad';
+      buzz(30);
     }
   }
 
   function hint() {
-    if (!cur) return;
-    ayahEl.querySelectorAll('.td-in').forEach((inp) => {
-      const i = +inp.dataset.i;
-      inp.placeholder = norm(cur.words[i]).slice(0, 1);
+    if (!cur || checked) return;
+    cur.blanks.forEach((i) => {
+      const k = cur.slots[i];
+      const s = slotEl(i);
+      if (s && (k === null || k === undefined)) {
+        s.classList.add('hint');
+        s.setAttribute('data-hint', norm(cur.words[i]).slice(0, 1));
+      }
     });
-    if (!checked) { fbEl.textContent = 'التلميح: أول حرف من كل كلمة ناقصة'; fbEl.className = 'td-fb'; }
+    fbEl.textContent = 'التلميح: أول حرف من كل كلمة ناقصة';
+    fbEl.className = 'td-fb';
   }
 
   /* ---------- الواجهة ---------- */
@@ -2589,7 +2679,18 @@ window.QASAS = {
   $('tdNew').addEventListener('click', start);
   $('tdClose').addEventListener('click', close);
 
-  ayahEl.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); check(); } });
+  if (bankEl) {
+    bankEl.addEventListener('click', (ev) => {
+      const b = ev.target.closest('.td-word');
+      if (!b) return;
+      placeWord(+b.dataset.k);
+    });
+  }
+  ayahEl.addEventListener('click', (ev) => {
+    const s = ev.target.closest('.td-slot');
+    if (!s) return;
+    pullWord(+s.dataset.i);
+  });
 
   function open() {
     panel.hidden = false;
