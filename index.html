@@ -2803,7 +2803,8 @@ window.QA_PROPHETS = [{"cat":"anbiya","q":"مين النبي اللي التقم
   }
 
   function renderLib() {
-    const list = curQuery ? search(curQuery) : LIB.filter((e) => !curTopic || e.t === curTopic);
+    const qq = curQuery.trim();
+    const list = qq ? search(qq) : LIB.filter((e) => !curTopic || e.t === curTopic);
     let h = `<div class="qa-search">
         <input id="qaInput" type="search" placeholder="اكتب سؤالك… مثال: حكم صلاة الجماعة" value="${esc(curQuery)}" autocomplete="off">
       </div>
@@ -2812,8 +2813,8 @@ window.QA_PROPHETS = [{"cat":"anbiya","q":"مين النبي اللي التقم
         ${TOPICS.map((t) => `<button class="chip${curTopic === t ? ' on' : ''}" data-t="${t}">${t}</button>`).join('')}
       </div>`;
 
-    if (curQuery && !list.length) {
-      const q = encodeURIComponent(curQuery);
+    if (qq && !list.length) {
+      const q = encodeURIComponent(qq);
       h += `<div class="empty">
           <p class="e1">مفيش سؤال مطابق في المكتبة.</p>
           <p class="e2">تقدر تسأل في المواقع المعتمدة، وسؤالك هيتحط في البحث:</p>
@@ -2821,7 +2822,7 @@ window.QA_PROPHETS = [{"cat":"anbiya","q":"مين النبي اللي التقم
           <a class="extbtn" href="http://service.azhar.eg/Services/FatawaBank/Search?q=${q}&amp;mode=research" target="_blank" rel="noopener">اسأل في الأزهر الشريف ↗</a>
         </div>`;
     } else {
-      h += `<div class="qa-note">${ar(list.length)} سؤال${curQuery ? ' في نتيجة البحث' : curTopic ? ' في ' + curTopic : ' في ' + ar(TOPICS.length) + ' أبواب'} · المصدر: دار الإفتاء المصرية</div>`;
+      h += `<div class="qa-note">${ar(list.length)} سؤال${qq ? ' في نتيجة البحث' : curTopic ? ' في ' + curTopic : ' في ' + ar(TOPICS.length) + ' أبواب'} · المصدر: دار الإفتاء المصرية</div>`;
       h += `<div class="qa-list">${list.map(cardHTML).join('')}</div>`;
     }
     body.innerHTML = h;
@@ -2830,7 +2831,7 @@ window.QA_PROPHETS = [{"cat":"anbiya","q":"مين النبي اللي التقم
     let t = null;
     inp.addEventListener('input', () => {
       clearTimeout(t);
-      t = setTimeout(() => { curQuery = inp.value.trim(); renderLib(); const i2 = $('qaInput'); if (i2) { i2.focus(); i2.setSelectionRange(i2.value.length, i2.value.length); } }, 320);
+      t = setTimeout(() => { curQuery = inp.value; renderLib(); const i2 = $('qaInput'); if (i2) { i2.focus(); i2.setSelectionRange(i2.value.length, i2.value.length); } }, 320);
     });
     $('qaChips').addEventListener('click', (ev) => {
       const b = ev.target.closest('.chip');
