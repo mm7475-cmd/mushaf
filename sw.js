@@ -1,5 +1,5 @@
 /* آني قريب — Service Worker (كاش أوفلاين) */
-const CACHE = 'ann-qareeb-v24';
+const CACHE = 'ann-qareeb-v25';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
