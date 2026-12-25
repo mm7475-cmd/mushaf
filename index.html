@@ -473,6 +473,23 @@ button{font-family:inherit;cursor:pointer}
 .qs-storynav .qs-btn{flex:1;font-size:13px;padding:12px 8px}
 .qs-storynav .qs-btn:disabled{opacity:.45}
 
+/* ---------- تظليل الآية أثناء التلاوة ---------- */
+.playband{fill:rgba(194,160,90,.22);stroke:rgba(194,160,90,.5);stroke-width:1.5}
+.playmark{fill:#c2a05a}
+
+/* ---------- شريط التلاوة ---------- */
+.aud-fab{position:absolute;left:10px;bottom:10px;z-index:8;display:inline-flex;align-items:center;gap:6px;background:var(--green);color:#f3e7c6;border:1px solid rgba(194,160,90,.6);border-radius:999px;padding:9px 14px;font-family:inherit;font-size:12.5px;box-shadow:0 6px 18px rgba(0,0,0,.2);cursor:pointer}
+.aud-fab[hidden]{display:none}
+.aud{position:absolute;left:8px;right:8px;bottom:8px;z-index:8;display:flex;align-items:center;gap:8px;background:var(--green);color:#f4efe2;border:1px solid rgba(194,160,90,.55);border-radius:14px;padding:8px 10px;box-shadow:0 8px 22px rgba(0,0,0,.25)}
+.aud[hidden]{display:none}
+.aud-play{width:38px;height:38px;border-radius:50%;border:0;background:#f3e7c6;color:#0d3b2e;font-size:15px;font-family:inherit;line-height:1;cursor:pointer;flex:0 0 auto}
+.aud-play.load{opacity:.65}
+.aud-mid{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
+.aud-name{font-size:11px;color:#e7d9b4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aud-count{font-size:12.5px;font-weight:700;color:#fdf6e3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aud-mini{width:30px;height:30px;border-radius:8px;border:1px solid rgba(243,231,198,.35);background:transparent;color:#f3e7c6;font-size:15px;font-family:inherit;line-height:1;cursor:pointer;flex:0 0 auto}
+.aud-mini:disabled{opacity:.35}
+
 </style>
 </head>
 <body>
@@ -1408,7 +1425,7 @@ boot();
   const pad3 = (n) => ('00' + n).slice(-3);
   const urlOf = (s, a) => BASE + pad3(s) + pad3(a) + '.mp3';
 
-  let el = null, list = [], idx = 0, page = 0, playing = false, spans = null, band = null, busy = false;
+  let el = null, list = [], idx = 0, page = 0, playing = false, spans = null, band = null, mark = null, busy = false, lineMap = [];
 
   /* ---------- الواجهة ---------- */
   const fab = $('audFab'), bar = $('audBar'), btnPlay = $('audPlay'), countEl = $('audCount'), nameEl = $('audName');
@@ -1490,29 +1507,41 @@ boot();
     const pg = state.data.pages[n - 1];
     if (!pg) return null;
     const lines = pg.l, L = list;
+    // خطوط العنوان ('h') مش ليها صندوق نص، فبنعمل خريطة من رقم السطر لرقم الصندوق
+    lineMap = [];
+    let bIdx = 0;
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i][0] === 'h') { lineMap[i] = -1; continue; }
+      lineMap[i] = bIdx++;
+    }
     const sp = L.map(() => ({ from: null, to: null }));
-    let k = 0;
+    let k = 0;            // الآية اللي بنحدد مكانها دلوقتي
+    let startLine = null; // السطر اللي بدأت فيه الآية دي
     for (let i = 0; i < lines.length; i++) {
       const ln = lines[i];
       if (ln[0] === 'h') continue;
+      if (startLine === null) startLine = i;
+      if (k >= sp.length) { sp[sp.length - 1].to = i; continue; }
       const marks = [];
+      const lineStr = String(ln[1]);
       const re = /۝\s*([٠-٩]+)/g;
       let m;
-      while ((m = re.exec(String(ln[1])))) { const v = numOf(m[1]); if (v > 0) marks.push(v); }
-      if (!marks.length) {
-        if (k < sp.length) { if (sp[k].from === null) sp[k].from = i; sp[k].to = i; }
-        continue;
-      }
-      let startLine = i;
-      marks.forEach((num) => {
+      while ((m = re.exec(lineStr))) { const v = numOf(m[1]); if (v > 0) marks.push({ num: v, end: re.lastIndex }); }
+      if (!marks.length) { sp[k].to = i; continue; }
+      marks.forEach((mk) => {
         let j = k;
-        while (j < L.length && L[j].a !== num) j++;
+        while (j < L.length && L[j].a !== mk.num) j++;
         if (j >= L.length) return;
-        for (let t = k; t <= j; t++) { if (sp[t].from === null) sp[t].from = startLine; sp[t].to = i; }
+        for (let t = k; t <= j; t++) {
+          if (sp[t].from === null) sp[t].from = (t === k ? startLine : i);
+          sp[t].to = i;
+        }
         k = j + 1;
-        startLine = i;
+        // الآية اللي بعدها بتبدأ على نفس السطر بعد علامة الآية، إلا لو العلامة في آخر السطر
+        startLine = lineStr.slice(mk.end).trim().length ? i : null;
       });
     }
+    for (const s of sp) { if (s.from === null) s.from = startLine === null ? 0 : startLine; if (s.to === null) s.to = s.from; }
     return sp;
   }
 
@@ -1520,26 +1549,56 @@ boot();
     if (!band) return;
     const sp = spans && spans[i];
     const boxes = state.lineBoxes || [];
-    if (!sp || sp.from === null) { band.setAttribute('width', '0'); return; }
-    const a = boxes[sp.from], b = boxes[sp.to] || a;
-    if (!a || !b) { band.setAttribute('width', '0'); return; }
+    const hide = () => { band.setAttribute('width', '0'); if (mark) mark.setAttribute('width', '0'); };
+    if (!sp || sp.from === null) { hide(); return; }
+    const bi = lineMap[sp.from], bj = lineMap[sp.to];
+    const a = boxes[bi], b = boxes[bj] || a;
+    if (!a || !b) { hide(); return; }
     const y = a.y0 + 2, h = Math.max(10, b.y1 - a.y0 - 4);
-    band.setAttribute('x', String(MX - 10));
+    band.setAttribute('x', String(MX - 12));
     band.setAttribute('y', String(y));
-    band.setAttribute('width', String(TEXT_W + 20));
+    band.setAttribute('width', String(TEXT_W + 24));
     band.setAttribute('height', String(h));
+    if (mark) {
+      mark.setAttribute('x', String(MX + TEXT_W + 8));
+      mark.setAttribute('y', String(y));
+      mark.setAttribute('width', '7');
+      mark.setAttribute('height', String(h));
+    }
+    keepVisible(y, h);
+  }
+
+  /* خلّي الآية اللي بتتقرأ دايمًا في الشاشة */
+  function keepVisible(y, h) {
+    const sc = document.getElementById('scroller');
+    if (!sc || !band) return;
+    const r = band.getBoundingClientRect(), cr = sc.getBoundingClientRect();
+    const top = cr.top + 60, bottom = cr.bottom - 40;
+    if (r.top < top) sc.scrollBy({ top: r.top - top, behavior: 'smooth' });
+    else if (r.bottom > bottom) sc.scrollBy({ top: Math.min(r.bottom - bottom + 10, r.height > (bottom - top) ? r.top - top : r.bottom - bottom + 10), behavior: 'smooth' });
   }
 
   function attachBand() {
-    band = null;
+    band = null; mark = null;
     const faint = svg.querySelector('#layerFaint');
     if (!faint) return;
-    band = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-    band.setAttribute('class', 'playband');
-    band.setAttribute('rx', '8');
-    band.setAttribute('width', '0');
-    band.setAttribute('height', '0');
-    svg.insertBefore(band, faint);
+    if (!svg.querySelector('.playband')) {
+      band = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      band.setAttribute('class', 'playband');
+      band.setAttribute('rx', '8');
+      band.setAttribute('width', '0');
+      band.setAttribute('height', '0');
+      svg.insertBefore(band, faint);
+      mark = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      mark.setAttribute('class', 'playmark');
+      mark.setAttribute('rx', '4');
+      mark.setAttribute('width', '0');
+      mark.setAttribute('height', '0');
+      svg.insertBefore(mark, faint);
+    } else {
+      band = svg.querySelector('.playband');
+      mark = svg.querySelector('.playmark');
+    }
   }
 
   /* ---------- تشغيل/إيقاف ---------- */
@@ -1559,6 +1618,7 @@ boot();
     playing = false; busy = false;
     showBar(false);
     if (band) band.setAttribute('width', '0');
+    if (mark) mark.setAttribute('width', '0');
     if (msg) toast(msg);
   }
 
@@ -1583,7 +1643,10 @@ boot();
     page: page, idx: idx, len: list.length, playing: playing, busy: busy,
     t: el ? Math.round(el.currentTime * 10) / 10 : 0,
     src: el ? el.src : '', err: el && el.error ? el.error.code : 0,
-    band: band ? +band.getAttribute('width') : -1, bandY: band ? +band.getAttribute('y') : -1
+    band: band ? +band.getAttribute('width') : -1, bandY: band ? +band.getAttribute('y') : -1,
+    ayah: list[idx] ? list[idx].a : -1,
+    span: spans && spans[idx] ? spans[idx] : null, surah: list[idx] ? list[idx].s : -1,
+    lineText: (spans && spans[idx] && state.data.pages[page - 1]) ? ((state.data.pages[page - 1].l[spans[idx].from] || [])[1] || '') : ''
   });
 
   /* ---------- ربط مع رسم الصفحة ---------- */
