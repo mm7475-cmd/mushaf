@@ -1,5 +1,5 @@
 <!--
-  مصحف الحفظ — نسخة ملف واحد
+  رتّل — نسخة ملف واحد
   ارفعي الملف ده باسم index.html في ريبو جديد على GitHub،
   وبعدين Settings > Pages > Branch: main / (root) > Save
   واللينك هيبقى: https://USERNAME.github.io/REPO/
@@ -9,14 +9,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>مصحف الحفظ</title>
+<title>رتّل</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d3b2e'/%3E%3Crect x='14' y='10' width='36' height='44' rx='4' fill='%23f8f3e6'/%3E%3Cg fill='%23cfc4a8'%3E%3Crect x='20' y='18' width='24' height='3' rx='1.5'/%3E%3Crect x='20' y='26' width='24' height='3' rx='1.5'/%3E%3Crect x='20' y='34' width='16' height='3' rx='1.5'/%3E%3Crect x='20' y='42' width='24' height='3' rx='1.5'/%3E%3C/g%3E%3Cg fill='%2317140f'%3E%3Crect x='28' y='26' width='16' height='3' rx='1.5'/%3E%3Crect x='20' y='34' width='10' height='3' rx='1.5'/%3E%3C/g%3E%3C/svg%3E">
-<meta name="description" content="مصحف للحفظ بالكتابة: النص باهت وبتلوّنه بإيدك">
+<meta name="description" content="رتّل — مصحف للحفظ بالكتابة: النص باهت وبتلوّنه بإيدك">
 <meta name="theme-color" content="#0d3b2e">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="مصحف الحفظ">
+<meta name="apple-mobile-web-app-title" content="رتّل">
 <style>
 @font-face{
   font-family:"ArefRuqaa";
@@ -237,6 +237,8 @@ button{font-family:inherit;cursor:pointer}
   background:#fbf7ee;border-radius:16px;padding:18px 18px 14px;max-width:340px;width:100%;
   box-shadow:0 8px 30px rgba(0,0,0,.3);
 }
+.intro-name{font-size:30px;font-weight:700;color:var(--green);text-align:center;line-height:1.2;letter-spacing:1px}
+.intro-tag{font-family:"AmiriQuran",serif;font-size:17px;color:#8a7c60;text-align:center;margin:2px 0 16px}
 .intro-card h3{margin:0 0 10px;font-size:16px;color:var(--green)}
 .intro-card ul{margin:0 0 14px;padding-inline-start:18px;font-size:13.5px;line-height:1.85;color:#2a2a2a}
 .intro-card button{
@@ -426,7 +428,7 @@ button{font-family:inherit;cursor:pointer}
 <div class="sheet-wrap" id="sheetWrap" hidden>
   <div class="sheet" id="sheet" role="dialog" aria-modal="true">
     <div class="sheet-head">
-      <h2 id="sheetTitle">السور</h2>
+      <h2 id="sheetTitle">رتّل · السور</h2>
       <button class="xbtn" id="btnCloseSheet" type="button" aria-label="إغلاق">✕</button>
     </div>
     <div class="sheet-body" id="sheetBody"></div>
@@ -435,6 +437,8 @@ button{font-family:inherit;cursor:pointer}
 
 <div class="intro" id="intro" hidden>
   <div class="intro-card">
+    <div class="intro-name">رتّل</div>
+    <div class="intro-tag">وَرَتِّلِ ٱلْقُرْءَانَ تَرْتِيلًا</div>
     <h3>إزاي تستخدمه</h3>
     <ul>
       <li>النص باهت — اكتب بإيدك فوقه وبيتلوّن.</li>
@@ -989,7 +993,7 @@ function setPan(on) {
 const sheetWrap = $('sheetWrap'), sheetBody = $('sheetBody'), sheetTitle = $('sheetTitle');
 
 function openSheet(title, html) {
-  sheetTitle.textContent = title;
+  sheetTitle.textContent = 'رتّل · ' + title;
   sheetBody.innerHTML = html;
   sheetWrap.hidden = false;
   sheetBody.scrollTop = 0;
