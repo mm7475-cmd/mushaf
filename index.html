@@ -475,6 +475,7 @@ button{font-family:inherit;cursor:pointer}
 
 /* ---------- تظليل الآية أثناء التلاوة ---------- */
 #layerPlay{display:none}
+.wordcur{fill:none;stroke:#1a1a1a;stroke-width:2;stroke-linejoin:round;pointer-events:none;vector-effect:non-scaling-stroke}
 .playband{fill:none;stroke:#1a1a1a;stroke-width:2;pointer-events:none}
 #layerPlay{color:var(--ink);pointer-events:none}
 .playmark{fill:#1a1a1a;pointer-events:none}
@@ -1463,7 +1464,7 @@ boot();
   const pad3 = (n) => ('00' + n).slice(-3);
   const urlOf = (s, a) => BASE + pad3(s) + pad3(a) + '.mp3';
 
-  let el = null, list = [], idx = 0, page = 0, playing = false, spans = null, band = null, mark = null, busy = false, lineMap = [], playRect = null;
+  let el = null, list = [], idx = 0, page = 0, playing = false, spans = null, band = null, mark = null, busy = false, lineMap = [], playRect = null, wordRect = null, wordList = null, wordTot = [], wordIdx = -1, wordTimer = null;
 
   /* ---------- الواجهة ---------- */
   const fab = $('audFab'), bar = $('audBar'), btnPlay = $('audPlay'), countEl = $('audCount'), nameEl = $('audName');
@@ -1498,8 +1499,12 @@ boot();
     el.addEventListener('pause', () => { playing = false; paint(); });
     el.addEventListener('waiting', () => { busy = true; paint(); });
     el.addEventListener('canplay', () => { busy = false; paint(); });
+    el.addEventListener('timeupdate', tick);
+    el.addEventListener('playing', startWordTimer);
+    el.addEventListener('pause', stopWordTimer);
     el.addEventListener('ended', () => {
       playing = false;
+      stopWordTimer();
       if (idx + 1 < list.length) { idx++; load(true); }
       else { paint(); toast('خلصت آيات الصفحة — «التالية» للصفحة اللي بعدها'); }
     });
@@ -1586,6 +1591,10 @@ boot();
   function markAyah(i) {
     if (!band) return;
     const sp = spans && spans[i];
+    buildWords(sp);
+    if (wordRect) { wordRect.setAttribute('width', '0'); wordRect.setAttribute('height', '0'); }
+    wordIdx = -1;
+    if (wordList && wordList.length) drawWord(0);
     const boxes = state.lineBoxes || [];
     const hide = () => {
       band.setAttribute('width', '0'); if (mark) mark.setAttribute('width', '0');
@@ -1596,26 +1605,113 @@ boot();
     const a = boxes[bi], b = boxes[bj] || a;
     if (!a || !b) { hide(); return; }
     const y = a.y0 + 2, h = Math.max(10, b.y1 - a.y0 - 4);
-    band.setAttribute('x', String(MX - 12));
-    band.setAttribute('y', String(y));
-    band.setAttribute('width', String(TEXT_W + 24));
-    band.setAttribute('height', String(h));
-    if (mark) {
-      mark.setAttribute('x', String(MX + TEXT_W + 8));
-      mark.setAttribute('y', String(y));
-      mark.setAttribute('width', '7');
-      mark.setAttribute('height', String(h));
-    }
-    if (playRect) {
-      playRect.setAttribute('x', String(MX - 12));
-      playRect.setAttribute('y', String(y));
-      playRect.setAttribute('width', String(TEXT_W + 24));
-      playRect.setAttribute('height', String(h));
-    }
+    // إطار الآية نفسه مخفي — المؤشر بقى على مستوى الكلمة
+    band.setAttribute('width', '0');
+    band.setAttribute('height', '0');
+    if (mark) mark.setAttribute('width', '0');
+    if (playRect) { playRect.setAttribute('width', '0'); playRect.setAttribute('height', '0'); }
     keepVisible(y, h);
   }
 
+  /* ---------- مؤشر الكلمة ---------- */
+  const normLetters = (s) => String(s)
+    .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')
+    .replace(/[^\u0621-\u064A]/g, '');
+
+  function lineTextEl(li) {
+    const g = svg.querySelector('#linesG');
+    if (!g) return null;
+    const b = lineMap[li];
+    if (b === undefined || b === null || b < 0) return null;
+    return g.children[b] || null;
+  }
+
+  const isMarkTok = (t) => /^۝\s*[٠-٩]+$/.test(t);
+  const markNum = (t) => { const m = /[٠-٩]+/.exec(t); return m ? numOf(m[0]) : -1; };
+
+  function buildWords(sp) {
+    wordList = null; wordTot = [];
+    if (!sp || sp.from === null) return;
+    const all = [];
+    for (let li = sp.from; li <= sp.to; li++) {
+      const tEl = lineTextEl(li);
+      if (!tEl) continue;
+      const s = tEl.textContent || '';
+      const re = /\S+/g; let m;
+      while ((m = re.exec(s))) all.push({ el: tEl, start: m.index, end: m.index + m[0].length, text: m[0], line: li });
+    }
+    if (!all.length) return;
+    const curA = list[idx] ? list[idx].a : -1;
+    let startK = 0, endK = all.length;
+    for (let i = 0; i < all.length; i++) {
+      if (!isMarkTok(all[i].text)) continue;
+      const v = markNum(all[i].text);
+      if (v === curA) { endK = i; break; }
+      startK = i + 1;
+    }
+    const words = all.slice(startK, endK).filter((w) => !isMarkTok(w.text) && normLetters(w.text).length > 0);
+    wordList = words;
+    wordTot = words.map((w) => Math.max(1, normLetters(w.text).length) + 1.2);
+  }
+
+  function wordBox(w) {
+    if (w.box !== undefined) return w.box;
+    try {
+      const e1 = w.el.getExtentOfChar(w.start);
+      const e2 = w.el.getExtentOfChar(Math.max(w.start, w.end - 1));
+      const x = Math.min(e1.x, e2.x);
+      const x2 = Math.max(e1.x + e1.width, e2.x + e2.width);
+      const y = Math.min(e1.y, e2.y);
+      const y2 = Math.max(e1.y + e1.height, e2.y + e2.height);
+      w.box = { x: x, y: y, w: Math.max(4, x2 - x), h: Math.max(6, y2 - y) };
+    } catch (err) { w.box = null; }
+    return w.box;
+  }
+
+  function drawWord(k) {
+    if (!wordRect || !wordList || !wordList.length) return;
+    k = Math.max(0, Math.min(wordList.length - 1, k));
+    wordIdx = k;
+    const b = wordBox(wordList[k]);
+    if (!b) { wordRect.setAttribute('width', '0'); wordRect.setAttribute('height', '0'); return; }
+    const px = 3, py = 2.5;
+    wordRect.setAttribute('x', String(b.x - px));
+    wordRect.setAttribute('y', String(b.y - py));
+    wordRect.setAttribute('width', String(b.w + px * 2));
+    wordRect.setAttribute('height', String(b.h + py * 2));
+    keepElVisible(wordRect);
+  }
+
+  function tick() {
+    if (!el || !playing || !wordList || !wordList.length) return;
+    const d = el.duration;
+    if (!d || !isFinite(d) || d <= 0) return;
+    const p = Math.max(0, Math.min(0.9999, el.currentTime / d));
+    const tot = wordTot.reduce((a, b) => a + b, 0) || 1;
+    let acc = 0, k = 0;
+    for (let i = 0; i < wordTot.length; i++) { acc += wordTot[i]; if (p * tot <= acc) { k = i; break; } k = i; }
+    if (k !== wordIdx) drawWord(k);
+  }
+
+  function startWordTimer() {
+    if (wordTimer) return;
+    wordTimer = setInterval(tick, 120);
+  }
+  function stopWordTimer() {
+    if (wordTimer) { clearInterval(wordTimer); wordTimer = null; }
+  }
+
   /* خلّي الآية اللي بتتقرأ دايمًا في الشاشة */
+  function keepElVisible(elm) {
+    const sc = document.getElementById('scroller');
+    if (!sc || !elm) return;
+    const r = elm.getBoundingClientRect(), cr = sc.getBoundingClientRect();
+    if (!r.height) return;
+    const top = cr.top + 60, bottom = cr.bottom - 40;
+    if (r.top < top) sc.scrollBy({ top: r.top - top - 10, behavior: 'smooth' });
+    else if (r.bottom > bottom) sc.scrollBy({ top: r.bottom - bottom + 20, behavior: 'smooth' });
+  }
+
   function keepVisible(y, h) {
     const sc = document.getElementById('scroller');
     if (!sc || !band) return;
@@ -1626,9 +1722,19 @@ boot();
   }
 
   function attachBand() {
-    band = null; mark = null; playRect = null;
+    band = null; mark = null; playRect = null; wordRect = null; wordList = null; wordIdx = -1;
     const faint = svg.querySelector('#layerFaint');
     if (!faint) return;
+    // مؤشر الكلمة: مستطيل رفيع بيتنقل كلمة كلمة مع التلاوة
+    wordRect = svg.querySelector('.wordcur');
+    if (!wordRect) {
+      wordRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      wordRect.setAttribute('class', 'wordcur');
+      wordRect.setAttribute('rx', '6');
+      wordRect.setAttribute('width', '0');
+      wordRect.setAttribute('height', '0');
+      svg.appendChild(wordRect);
+    }
     // طبقة الحبر للآية اللي بتتقرأ (فوق #layerDark) + الكليب بتاعها
     playRect = svg.querySelector('#playClipRect');
     if (!playRect) {
@@ -1691,6 +1797,9 @@ boot();
     if (band) band.setAttribute('width', '0');
     if (mark) mark.setAttribute('width', '0');
     if (playRect) { playRect.setAttribute('width', '0'); playRect.setAttribute('height', '0'); }
+    if (wordRect) { wordRect.setAttribute('width', '0'); wordRect.setAttribute('height', '0'); }
+    wordIdx = -1;
+    stopWordTimer();
     if (msg) toast(msg);
   }
 
@@ -1711,6 +1820,15 @@ boot();
     $('audStop').addEventListener('click', () => stopAll());
   }
 
+  window.__wordState = () => ({
+    idx: wordIdx, n: wordList ? wordList.length : 0,
+    word: (wordList && wordList[wordIdx]) ? wordList[wordIdx].text : '',
+    box: (wordList && wordList[wordIdx]) ? wordList[wordIdx].box : null,
+    rect: wordRect ? { x: wordRect.getAttribute('x'), y: wordRect.getAttribute('y'), w: wordRect.getAttribute('width'), h: wordRect.getAttribute('height') } : null,
+    t: el ? Math.round(el.currentTime * 100) / 100 : 0,
+    d: el && el.duration ? Math.round(el.duration * 100) / 100 : 0,
+    p: (el && el.duration) ? Math.round(el.currentTime / el.duration * 1000) / 1000 : 0
+  });
   window.__audState = () => ({
     page: page, idx: idx, len: list.length, playing: playing, busy: busy,
     t: el ? Math.round(el.currentTime * 10) / 10 : 0,
