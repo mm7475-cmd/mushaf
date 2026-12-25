@@ -298,8 +298,21 @@ button{font-family:inherit;cursor:pointer}
 .tt{border:0;background:transparent;color:#f4efe2;font-size:13px;padding:7px 13px;border-radius:8px;font-family:inherit}
 .tt.on{background:#f3e7c6;color:#20321f;font-weight:600}
 .tsb-body{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:8px 14px 40px}
-.tsb-dhikr{background:rgba(255,255,255,.07);border:1px solid rgba(194,160,90,.45);border-radius:14px;padding:9px 20px;font-size:18px;font-family:inherit;color:#f6f1e2;font-weight:600;display:flex;align-items:center;gap:10px}
-.tsb-dhikr i{font-style:normal;font-size:14px;color:#c2a05a}
+.tsb-dhikr{background:rgba(255,255,255,.07);border:1px solid rgba(194,160,90,.45);border-radius:14px;padding:9px 16px;font-size:17px;line-height:1.4;font-family:inherit;color:#f6f1e2;font-weight:600;display:flex;align-items:center;gap:10px;max-width:92vw;text-align:center}
+.tsb-dhikr span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-overflow:ellipsis}
+.tsb-dhikr i{font-style:normal;font-size:11px;color:#c2a05a;line-height:1;padding:4px 8px;border:1px solid rgba(194,160,90,.45);border-radius:9px;flex:0 0 auto}
+.tsb-dhikr:active{background:rgba(255,255,255,.12)}
+
+.tsb-sheet{position:absolute;inset:0;z-index:5;background:rgba(3,16,12,.6);display:flex;flex-direction:column;justify-content:flex-end}
+.tsb-sheet[hidden]{display:none}
+.tsb-sheet-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 2px 8px;color:#f4efe2;font-size:15px;font-weight:600}
+.tsb-sheet-body{background:#0c3327;border-top:1px solid rgba(194,160,90,.4);border-radius:20px 20px 0 0;padding:12px 12px calc(env(safe-area-inset-bottom,0px) + 16px);display:flex;flex-direction:column;gap:8px;max-height:86vh;overflow:auto}
+.dl{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.05);border:1px solid rgba(194,160,90,.22);border-radius:13px;padding:12px 14px;color:#f4efe2;font-family:inherit;font-size:15px;text-align:start;line-height:1.55}
+.dl .dt{flex:1;white-space:pre-line;overflow-wrap:break-word}
+.dl .dc{font-size:13px;color:#c2a05a;min-width:38px;text-align:end;flex:0 0 auto}
+.dl.on{border-color:#c2a05a;background:rgba(194,160,90,.16);box-shadow:inset 0 0 0 1px rgba(194,160,90,.25)}
+.dl.on .dc{color:#f0d79a;font-weight:700}
+.dl .dck{color:#c2a05a;font-size:14px;flex:0 0 auto}
 
 .tsb-tap{--p:0;position:relative;height:min(62vh,480px,118vw);aspect-ratio:400/480;width:auto;border:0;background:transparent;padding:0;display:block;-webkit-tap-highlight-color:transparent;border-radius:22px}
 .tsb-tap:active{transform:scale(.99)}
@@ -426,7 +439,7 @@ button{font-family:inherit;cursor:pointer}
     <div class="qa-brand">سبحة</div>
   </header>
   <div class="tsb-body">
-    <button class="tsb-dhikr" id="tsbDhikr" type="button"><span id="tsbDhikrName">سبحان الله</span><i>↻</i></button>
+    <button class="tsb-dhikr" id="tsbDhikr" type="button" aria-haspopup="listbox"><span id="tsbDhikrName">سبحان الله</span><i>تغيير</i></button>
     <button class="tsb-tap" id="tsbTap" type="button" aria-label="تسبيح">
       <svg class="tsb-star" viewBox="0 0 400 480" aria-hidden="true">
         <defs>
@@ -467,6 +480,11 @@ button{font-family:inherit;cursor:pointer}
     <div class="tsb-degx" id="tsbDegX">درجة النور ٠ من ١٠ · من ٣٣</div>
     <button class="qbtn alt tsb-reset" id="tsbReset" type="button">تصفير</button>
     <p class="tsb-note">اضغط الفانوس للتسبيح · العدد بيتحفظ لوحده</p>
+  </div>
+  <div class="tsb-sheet" id="tsbList" hidden>
+    <div class="tsb-sheet-body" id="tsbListBody" role="listbox">
+      <div class="tsb-sheet-h"><span>الأذكار</span><button class="xbtn" id="tsbListClose" type="button" aria-label="إغلاق">✕</button></div>
+    </div>
   </div>
   <div class="tsb-banner" id="tsbBanner" hidden>
     <span id="tsbBannerTxt">تمّ الهدف ✓</span>
@@ -1378,45 +1396,79 @@ window.QA_QUIZ = [{"q":"عند السادة الحنفية، كم يُجزئ ف�
   const D = [
     { k: 'subhan', t: 'سبحان الله' },
     { k: 'hamd', t: 'الحمد لله' },
-    { k: 'akbar', t: 'الله أكبر' }
+    { k: 'akbar', t: 'الله أكبر' },
+    { k: 'tahlil', t: 'لا إله إلا الله' },
+    { k: 'yunus', t: 'سبحانك إني كنت من الظالمين' },
+    { k: 'salawat', t: 'اللهم صل وسلم وبارك على سيدنا محمد وعلى آله، بعدد حروف القرآن حرفا حرفا وعدد كل حرف الفا الفا، وعدد صفوف الملائكة صفا صفاء وعدد كل صف الفا الفا وعدد الرمال ذرة ذرة، وعدد ما أحاط به علمك\nوجرى به قلمك، ونفذ به حكمك في برك وبحرك وسائر خلقك' }
   ];
+  const KEYS = D.map((d) => d.k);
+  const TARGETS = [33, 99, 100];
   const $ = (id) => document.getElementById(id);
   const ar = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[+d]);
 
+  function blank() {
+    const c = {}, tg = {};
+    KEYS.forEach((k) => { c[k] = 0; tg[k] = 33; });
+    return { d: 'subhan', c: c, tg: tg };
+  }
   function load() {
-    try {
-      const v = JSON.parse(localStorage.getItem(KEY) || 'null');
-      if (v && v.c && typeof v.c.subhan === 'number') {
-        v.c = { subhan: v.c.subhan || 0, hamd: v.c.hamd || 0, akbar: v.c.akbar || 0 };
-        if (!D.some((d) => d.k === v.d)) v.d = 'subhan';
-        if ([33, 99, 100].indexOf(v.t) < 0) v.t = 33;
-        return v;
-      }
-    } catch (e) {}
-    return { d: 'subhan', t: 33, c: { subhan: 0, hamd: 0, akbar: 0 } };
+    const st = blank();
+    let v = null;
+    try { v = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+    if (!v || typeof v !== 'object') return st;
+    if (v.c && typeof v.c === 'object') {
+      KEYS.forEach((k) => { if (typeof v.c[k] === 'number' && v.c[k] >= 0) st.c[k] = Math.floor(v.c[k]); });
+    }
+    if (v.tg && typeof v.tg === 'object') {
+      KEYS.forEach((k) => { if (TARGETS.indexOf(v.tg[k]) >= 0) st.tg[k] = v.tg[k]; });
+    } else if (TARGETS.indexOf(v.t) >= 0) {
+      KEYS.forEach((k) => { st.tg[k] = v.t; });
+    }
+    if (KEYS.indexOf(v.d) >= 0) st.d = v.d;
+    return st;
   }
   const st = load();
   function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
 
   const panel = $('tsbPanel');
-  const num = $('tsbNum'), dhikrBtn = $('tsbDhikr'), tap = $('tsbTap');
-  const degWrap = $('tsbDeg'), degX = $('tsbDegX'), dots = [].slice.call(degWrap.querySelectorAll('i'));
+  const num = $('tsbNum'), tap = $('tsbTap'), dhikrBtn = $('tsbDhikr');
+  const degX = $('tsbDegX'), dots = [].slice.call($('tsbDeg').querySelectorAll('i'));
   const banner = $('tsbBanner'), bannerTxt = $('tsbBannerTxt');
+  const sheet = $('tsbList'), listBody = $('tsbListBody');
+  const rows = {};
+
+  D.forEach((d) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'dl';
+    b.dataset.k = d.k;
+    b.setAttribute('role', 'option');
+    b.innerHTML = '<span class="dt"></span><span class="dc"></span>';
+    b.querySelector('.dt').textContent = d.t;
+    listBody.appendChild(b);
+    rows[d.k] = b;
+  });
 
   function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
 
   function render() {
-    const n = st.c[st.d];
+    const n = st.c[st.d], t = st.tg[st.d];
     num.textContent = ar(n);
-    const name = (D.find((d) => d.k === st.d) || D[0]).t;
-    $('tsbDhikrName').textContent = name;
-    const p = st.t ? Math.min(1, n / st.t) : 0;
+    const cur = D.find((d) => d.k === st.d) || D[0];
+    $('tsbDhikrName').textContent = cur.t;
+    const p = t ? Math.min(1, n / t) : 0;
     tap.style.setProperty('--p', p.toFixed(3));
     const deg = p <= 0 ? 0 : Math.min(10, Math.ceil(p * 10 - 1e-9));
     dots.forEach((d, i) => d.classList.toggle('on', i < deg));
-    degX.textContent = 'درجة النور ' + ar(deg) + ' من ١٠ · من ' + ar(st.t);
+    degX.textContent = 'درجة النور ' + ar(deg) + ' من ١٠ · من ' + ar(t);
     panel.classList.toggle('full', p >= 1);
-    document.querySelectorAll('.tt').forEach((b) => b.classList.toggle('on', +b.dataset.n === st.t));
+    document.querySelectorAll('.tt').forEach((b) => b.classList.toggle('on', +b.dataset.n === t));
+    D.forEach((d) => {
+      const r = rows[d.k], on = d.k === st.d;
+      r.classList.toggle('on', on);
+      r.setAttribute('aria-selected', on ? 'true' : 'false');
+      r.querySelector('.dc').textContent = ar(st.c[d.k]) + ' من ' + ar(st.tg[d.k]);
+    });
   }
 
   function setBanner(v) {
@@ -1424,28 +1476,34 @@ window.QA_QUIZ = [{"q":"عند السادة الحنفية، كم يُجزئ ف�
     panel.classList.toggle('banner-on', v);
   }
   function showBanner() {
-    bannerTxt.textContent = 'تمّ الهدف ' + ar(st.t);
+    bannerTxt.textContent = 'تمّ الهدف ' + ar(st.tg[st.d]);
     setBanner(true);
   }
+  function openList() { sheet.hidden = false; }
+  function closeList() { sheet.hidden = true; }
 
   $('tsbTap').addEventListener('click', () => {
     st.c[st.d]++;
     save(); render();
-    if (st.c[st.d] === st.t) { buzz([16, 45, 16]); showBanner(); }
+    if (st.c[st.d] === st.tg[st.d]) { buzz([16, 45, 16]); showBanner(); }
     else buzz(8);
   });
 
-  dhikrBtn.addEventListener('click', () => {
-    const i = D.findIndex((d) => d.k === st.d);
-    st.d = D[(i + 1) % D.length].k;
-    setBanner(false);
-    save(); render();
+  dhikrBtn.addEventListener('click', () => { setBanner(false); openList(); });
+  $('tsbListClose').addEventListener('click', closeList);
+  sheet.addEventListener('click', (ev) => { if (ev.target === sheet) closeList(); });
+
+  listBody.addEventListener('click', (ev) => {
+    const b = ev.target.closest('.dl');
+    if (!b) return;
+    st.d = b.dataset.k;
+    setBanner(false); save(); render(); closeList();
   });
 
   $('tsbTargets').addEventListener('click', (ev) => {
     const b = ev.target.closest('.tt');
     if (!b) return;
-    st.t = +b.dataset.n;
+    st.tg[st.d] = +b.dataset.n;
     setBanner(false);
     save(); render();
   });
@@ -1459,12 +1517,15 @@ window.QA_QUIZ = [{"q":"عند السادة الحنفية، كم يُجزئ ف�
   });
   $('tsbMore').addEventListener('click', () => { setBanner(false); });
 
-  function open() { panel.hidden = false; document.body.style.overflow = 'hidden'; setBanner(false); render(); }
-  function close() { panel.hidden = true; document.body.style.overflow = ''; }
+  function open() { panel.hidden = false; document.body.style.overflow = 'hidden'; setBanner(false); closeList(); render(); }
+  function close() { panel.hidden = true; document.body.style.overflow = ''; closeList(); }
 
   $('btnTasbih').addEventListener('click', open);
   $('tsbClose').addEventListener('click', close);
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.hidden) close(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || panel.hidden) return;
+    if (!sheet.hidden) closeList(); else close();
+  });
 
   render();
 })();
