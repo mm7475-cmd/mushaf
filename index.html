@@ -154,9 +154,14 @@ button{font-family:inherit;cursor:pointer}
 
 /* ---------- loading ---------- */
 .loading{
-  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:14px;background:#e3dcc9;color:#3c3323;font-size:14px;z-index:9;text-align:center;padding:20px;
+  position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:12px;background:linear-gradient(180deg,#f6f1e2 0%,#e9e1cb 100%);color:#3c3323;font-size:14px;text-align:center;padding:22px;
 }
+.lmark{font-family:"ArefRuqaa",serif;font-size:30px;color:#0d3b2e;letter-spacing:.5px;margin-bottom:2px}
+.loading p{margin:0;font-size:14px;color:#4a5b46}
+.lbar{direction:rtl;width:min(78%,300px);height:9px;border-radius:99px;background:#ded5bd;border:1px solid #cfc4a6;overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.08)}
+.lbar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#c2a05a,#0d3b2e);transition:width .18s ease}
+.lpc{font-size:12px;color:#8a7a4e;font-variant-numeric:tabular-nums}
 .loading[hidden]{display:none}
 .spinner{
   width:34px;height:34px;border-radius:50%;border:3px solid rgba(13,59,46,.2);
@@ -511,8 +516,10 @@ button{font-family:inherit;cursor:pointer}
       <button class="aud-mini x" id="audStop" type="button" aria-label="إيقاف التلاوة">✕</button>
     </div>
     <div class="loading" id="loading">
-      <div class="spinner"></div>
+      <div class="lmark">آني قريب</div>
       <p id="loadMsg">جاري تحميل المصحف…</p>
+      <div class="lbar"><i id="lbarFill"></i></div>
+      <div class="lpc" id="lpc">٠٪</div>
       <button class="tbtn" id="btnRetry" type="button" hidden>إعادة المحاولة</button>
     </div>
   </main>
@@ -1337,11 +1344,13 @@ async function boot() {
     const rec = await getRec(start);
     renderPage(start, rec);
     applyZoom(false);
-    $('loading').hidden = true;
-
-    try {
-      if (!localStorage.getItem('mh_seen')) $('intro').hidden = false;
-    } catch (e) { $('intro').hidden = false; }
+    const afterLoad = () => {
+      try {
+        if (!localStorage.getItem('mh_seen')) $('intro').hidden = false;
+      } catch (e) { $('intro').hidden = false; }
+    };
+    if (window.__loadDone) window.__loadDone(afterLoad);
+    else { $('loading').hidden = true; afterLoad(); }
 
     if (!window.QURAN_DATA && 'serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
       navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -1357,6 +1366,34 @@ async function boot() {
     console.error(err);
   }
 }
+
+
+/* شاشة التحميل: شريط بيتحرك لحد ١٠٠٪ ومبيفضلش معلق أبدًا */
+(function () {
+  const fill = $('lbarFill'), pc = $('lpc');
+  if (!fill || !pc) return;
+  const arn = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[+d]);
+  const START = Date.now(), MIN_MS = 1800;
+  let p = 0, finishing = false, closed = false;
+  const paint = () => { fill.style.width = p + '%'; pc.textContent = arn(Math.round(p)) + '٪'; };
+  const timer = setInterval(() => { if (closed) return; p = Math.min(93, p + Math.max(2, (93 - p) * 0.16)); paint(); }, 80);
+  function finish(cb) {
+    if (closed) return;
+    closed = true;
+    clearInterval(timer);
+    p = 100; paint();
+    setTimeout(() => { $('loading').hidden = true; if (typeof cb === 'function') cb(); }, 240);
+  }
+  window.__loadDone = function (cb) {
+    if (finishing) return;
+    finishing = true;
+    const wait = Math.max(0, MIN_MS - (Date.now() - START));
+    setTimeout(() => finish(cb), wait);
+  };
+  setTimeout(() => { if (!finishing) window.__loadDone(); }, 3000);
+  setTimeout(() => finish(), 3600);
+  paint();
+})();
 
 boot();
 
