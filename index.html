@@ -102,9 +102,11 @@ button{font-family:inherit;cursor:pointer}
 .pagebox.zoomed #svg{width:var(--zw);height:var(--zh);touch-action:none}
 
 .zoombox{
-  position:absolute;inset-inline-end:6px;bottom:8px;display:flex;flex-direction:column;gap:6px;
-  z-index:5;
+  position:absolute;inset-inline-end:6px;bottom:56px;display:flex;flex-direction:column;gap:6px;
+  z-index:6;
 }
+.stage.aud-on .zoombox{bottom:74px}
+.read-fab[hidden]{display:none}
 .zbtn[hidden]{display:none}
 .zbtn{
   width:32px;height:32px;border-radius:50%;opacity:.92;border:1px solid rgba(0,0,0,.15);
@@ -507,13 +509,13 @@ button{font-family:inherit;cursor:pointer}
 .td .chip{flex:0 0 auto;border:1px solid #ddd2b9;background:#fff;border-radius:20px;padding:7px 12px;font-size:12.5px;color:#3c3323;font-family:inherit}
 .td .chip.on{background:var(--green);border-color:var(--green);color:#fff}
 .td-card{background:#fffdf6;border:1px solid #e6dcc4;border-radius:14px;padding:16px 14px;box-shadow:0 2px 10px rgba(31,54,41,.05)}
-.td-ayah{font-family:"AmiriQuran",serif;font-size:25px;line-height:2.2;color:#20321f;text-align:center;direction:rtl}
+.td-ayah{font-family:"AmiriQuran",serif;font-size:25px;line-height:2.2;color:#20321f;text-align:center;direction:rtl;overflow-wrap:break-word}
 .td-w{color:#20321f}
 .td-in{display:inline-block;direction:rtl;min-width:56px;border:0;border-bottom:2px dashed #b9a97f;background:#f6f1e2;color:#0d6b4f;font-family:inherit;font-size:16px;text-align:center;padding:2px 6px;margin:0 2px;border-radius:7px 7px 0 0}
 .td-in:focus{outline:none;border-bottom-color:#0d6b4f;background:#eef6ee}
 .td-in.ok{border-bottom-color:#2f7a58;background:#e3f4e8;color:#14513d}
 .td-in.bad{border-bottom-color:#c0392b;background:#fde8e6;color:#8e2118}
-.td-correct{display:inline-block;font-family:"AmiriQuran",serif;font-size:19px;color:#1d6b45;background:#e3f4e8;border:1px dashed #2f7a58;border-radius:8px;padding:0 6px;margin:0 2px}
+.td-correct{display:inline-block;font-family:"AmiriQuran",serif;font-size:19px;line-height:1.5;color:#1d6b45;background:#e3f4e8;border:1px dashed #2f7a58;border-radius:8px;padding:0 6px;margin:0 2px;vertical-align:baseline;box-sizing:border-box;max-width:100%;white-space:nowrap}
 .td-more{color:#9a8a67}
 .td-note{font-size:12px;color:#7b6a4b;text-align:center;margin-top:10px;min-height:16px}
 .td-actions{display:flex;gap:8px;margin-top:12px}
@@ -528,7 +530,7 @@ button{font-family:inherit;cursor:pointer}
 .td-word{font-family:"AmiriQuran",serif;font-size:20px;line-height:1.6;color:#20321f;background:#fff;border:1px solid #d8cbab;border-radius:10px;padding:4px 12px;box-shadow:0 1px 2px rgba(31,54,41,.06);font-weight:400}
 .td-word:active{background:#f3eedd}
 .td-word.used{opacity:.26;background:#f4efe2;box-shadow:none}
-.td-slot{display:inline-block;direction:rtl;border:0;border-bottom:2px dashed #b9a97f;background:#f6f1e2;color:#0d6b4f;font-family:"AmiriQuran",serif;font-size:21px;line-height:1.5;text-align:center;padding:0 6px;margin:0 2px;border-radius:7px 7px 0 0;vertical-align:middle;min-height:34px}
+.td-slot{display:inline-block;direction:rtl;border:0;border-bottom:2px dashed #b9a97f;background:#f6f1e2;color:#0d6b4f;font-family:"AmiriQuran",serif;font-size:21px;line-height:1.5;text-align:center;padding:0 6px;margin:0 2px;border-radius:7px 7px 0 0;vertical-align:baseline;min-height:1.55em;box-sizing:border-box;max-width:100%;white-space:nowrap}
 .td-slot.filled{background:#eef6ee;border-bottom-color:#0d6b4f;color:#0d6b4f}
 .td-slot.hint:empty::after{content:attr(data-hint);color:#a4916a}
 .td-slot.ok{border-bottom-color:#2f7a58;background:#e3f4e8;color:#14513d}
@@ -1488,6 +1490,8 @@ boot();
   function showBar(v) {
     bar.hidden = !v;
     fab.hidden = v;
+    const rf = document.getElementById('btnReadFab');
+    if (rf) rf.hidden = v;
     const st = document.getElementById('stage');
     if (st) st.classList.toggle('aud-on', v);
   }
@@ -2708,19 +2712,35 @@ window.QASAS = {
     });
   }
 
+  // قياس عرض الكلمة بنفس خط الخانة بالظبط (بكسل) عشان الخانة تاخد مكان الكلمة الحقيقي
+  function measureSlot(text) {
+    const sp = document.createElement('span');
+    sp.className = 'td-slot';
+    sp.style.position = 'absolute';
+    sp.style.visibility = 'hidden';
+    sp.style.minWidth = '0';
+    sp.style.whiteSpace = 'nowrap';
+    sp.textContent = text;
+    ayahEl.appendChild(sp);
+    const w = sp.getBoundingClientRect().width;
+    ayahEl.removeChild(sp);
+    return Math.max(28, Math.round(w));
+  }
+
   function renderAyah() {
     ayahEl.innerHTML = '';
     cur.words.forEach((w, i) => {
       if (cur.blanks.indexOf(i) >= 0) {
-        const b = document.createElement('button');
-        b.type = 'button';
+        const b = document.createElement('span');
         b.className = 'td-slot';
+        b.setAttribute('role', 'button');
+        b.setAttribute('tabindex', '0');
         b.dataset.i = String(i);
         b.setAttribute('aria-label', 'الكلمة الناقصة ' + ar(cur.blanks.indexOf(i) + 1));
-        b.style.minWidth = Math.max(2.4, norm(w).length * 0.85) + 'em';
         const k = cur.slots[i];
         if (k !== null && k !== undefined) { b.textContent = cur.bank[k].w; b.classList.add('filled'); }
         ayahEl.appendChild(b);
+        b.style.minWidth = measureSlot(cur.words[i]) + 'px';
       } else {
         const sp = document.createElement('span');
         sp.className = 'td-w';
@@ -2816,7 +2836,7 @@ window.QASAS = {
         const c = document.createElement('span');
         c.className = 'td-correct';
         c.textContent = cur.words[i];
-        if (s) s.insertAdjacentElement('afterend', c);
+        if (s) { s.insertAdjacentElement('afterend', c); c.style.minWidth = measureSlot(cur.words[i]) + 'px'; }
       }
     });
     checked = true;
@@ -2873,6 +2893,13 @@ window.QASAS = {
   ayahEl.addEventListener('click', (ev) => {
     const s = ev.target.closest('.td-slot');
     if (!s) return;
+    pullWord(+s.dataset.i);
+  });
+  ayahEl.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Enter' && ev.key !== ' ') return;
+    const s = ev.target.closest('.td-slot');
+    if (!s) return;
+    ev.preventDefault();
     pullWord(+s.dataset.i);
   });
 
