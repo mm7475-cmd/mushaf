@@ -1,0 +1,19 @@
+{
+  "name": "رتّل",
+  "short_name": "رتّل",
+  "description": "رتّل — مصحف للحفظ بالكتابة: النص باهت وبتلوّنه بإيدك",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "id": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eae3d2",
+  "theme_color": "#0d3b2e",
+  "categories": ["education", "books"],
+  "icons": [
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
