@@ -643,14 +643,6 @@ button{font-family:inherit;cursor:pointer}
   <div class="td-body">
     <div class="td-ctrl">
       <select id="tdSurah" class="td-sel" aria-label="السورة"></select>
-      <select id="tdJuz" class="td-sel" aria-label="الجزء"></select>
-    </div>
-    <div class="chips td-diff" id="tdDiff">
-      <button class="chip on" type="button" data-k="1">كلمة واحدة</button>
-      <button class="chip" type="button" data-k="2">٢ كلمات</button>
-      <button class="chip" type="button" data-k="3">٣ كلمات</button>
-      <button class="chip" type="button" data-k="5">٥ كلمات</button>
-      <button class="chip" type="button" data-k="p20">٪٢٠</button>
     </div>
     <div class="td-card">
       <div class="td-ayah" id="tdAyah"></div>
@@ -2416,7 +2408,7 @@ window.QASAS = {
   let st = loadSt();
   function saveSt() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
 
-  let diff = 1, cur = null, checked = false, juzPages = null;
+  let diff = 3, cur = null, checked = false, juzPages = null;
   const segCache = {};
 
   const norm = (s) => String(s)
@@ -2474,7 +2466,7 @@ window.QASAS = {
 
   function pick() {
     const surah = +$('tdSurah').value || 0;
-    const juz = +$('tdJuz').value || 0;
+    const juz = 0;
     for (let t = 0; t < 80; t++) {
       let page;
       if (juz) { const ps = pagesOfJuz(juz); if (!ps.length) return null; page = ps[(Math.random() * ps.length) | 0]; }
@@ -2581,27 +2573,16 @@ window.QASAS = {
   }
 
   /* ---------- الواجهة ---------- */
-  const sSel = $('tdSurah'), jSel = $('tdJuz');
+  const sSel = $('tdSurah');
   let inited = false;
   function init() {
     if (inited || !state.data) return;
     inited = true;
-    sSel.innerHTML = '<option value="0">سورة عشوائية</option>' +
+    sSel.innerHTML = '<option value="0">اختار السورة</option>' +
       state.data.surahs.map((s) => '<option value="' + s.n + '">' + s.name + '</option>').join('');
-    jSel.innerHTML = '<option value="0">جزء عشوائي</option>' +
-      Array.from({ length: 30 }, (_, i) => '<option value="' + (i + 1) + '">الجزء ' + ar(i + 1) + '</option>').join('');
   }
 
-  sSel.addEventListener('change', () => { if (+sSel.value) jSel.value = '0'; start(); });
-  jSel.addEventListener('change', () => { if (+jSel.value) sSel.value = '0'; start(); });
-
-  $('tdDiff').addEventListener('click', (ev) => {
-    const b = ev.target.closest('.chip');
-    if (!b) return;
-    diff = b.dataset.k === 'p20' ? 'p20' : +b.dataset.k;
-    [].slice.call($('tdDiff').querySelectorAll('.chip')).forEach((c) => c.classList.toggle('on', c === b));
-    start();
-  });
+  sSel.addEventListener('change', () => { start(); });
 
   $('tdCheck').addEventListener('click', check);
   $('tdHint').addEventListener('click', hint);
