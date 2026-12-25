@@ -447,6 +447,17 @@ button{font-family:inherit;cursor:pointer}
 .dl.on{background:rgba(240,207,128,.14)}
 .dl.on .dt{color:#f4d98f}
 
+/* ===== السبحة: نجمة غامقة + لمبة نور ===== */
+.tsb-star .glass{filter:none}
+.tsb-star .glow{opacity:calc(var(--p,0) * 1.1)}
+.tsb-star .ground{opacity:calc(var(--p,0) * .95)}
+.tsb-star .bulb{opacity:calc(.1 + var(--p,0) * .9)}
+.tsb-star .core{opacity:calc(.06 + var(--p,0) * .94)}
+.tsb-star .bulbCore{opacity:calc(.04 + var(--p,0) * .96)}
+.tsb-tap .tsb-in::before{content:none}
+.tsb-num{position:relative;color:#fffaf0;text-shadow:0 0 2px rgba(10,32,22,.95),0 0 7px rgba(10,32,22,.85),0 2px 4px rgba(10,32,22,.75)}
+.tsb-name{position:relative;color:#f0c86a;text-shadow:0 0 2px rgba(10,32,22,.95),0 0 7px rgba(10,32,22,.8),0 2px 4px rgba(10,32,22,.7)}
+
 </style>
 </head>
 <body>
@@ -612,10 +623,25 @@ button{font-family:inherit;cursor:pointer}
             <stop offset="100%" stop-color="#eec06a" stop-opacity="0"/>
           </radialGradient>
           <linearGradient id="tsbGlass" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#fff0cc"/>
-            <stop offset="55%" stop-color="#f6d489"/>
-            <stop offset="100%" stop-color="#e0ad60"/>
+            <stop offset="0" stop-color="#2f5b47"/>
+            <stop offset="55%" stop-color="#1d4436"/>
+            <stop offset="100%" stop-color="#123029"/>
           </linearGradient>
+          <radialGradient id="tsbBulb" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fff8e2" stop-opacity=".95"/>
+            <stop offset="42%" stop-color="#ffdf9c" stop-opacity=".62"/>
+            <stop offset="100%" stop-color="#f0c070" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="tsbCore2" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fffdf3" stop-opacity="1"/>
+            <stop offset="70%" stop-color="#ffedb8" stop-opacity=".9"/>
+            <stop offset="100%" stop-color="#ffd98a" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="tsbGround" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ffdf9c" stop-opacity=".55"/>
+            <stop offset="60%" stop-color="#f0c070" stop-opacity=".18"/>
+            <stop offset="100%" stop-color="#f0c070" stop-opacity="0"/>
+          </radialGradient>
           <radialGradient id="tsbCore" cx="50%" cy="50%" r="50%">
             <stop offset="0%" stop-color="#fdf8ea" stop-opacity=".98"/>
             <stop offset="58%" stop-color="#fbf4de" stop-opacity=".88"/>
@@ -628,7 +654,10 @@ button{font-family:inherit;cursor:pointer}
         <polygon class="glass" points="200.0,80.0 228.3,183.6 321.6,130.4 268.4,223.7 372.0,252.0 268.4,280.3 321.6,373.6 228.3,320.4 200.0,424.0 171.7,320.4 78.4,373.6 131.6,280.3 28.0,252.0 131.6,223.7 78.4,130.4 171.7,183.6" fill="url(#tsbGlass)" stroke="#c2a05a" stroke-width="3.4" stroke-linejoin="round"/>
         <polygon class="frame1" points="200.0,97.0 225.6,190.1 309.6,142.4 261.9,226.4 355.0,252.0 261.9,277.6 309.6,361.6 225.6,313.9 200.0,407.0 174.4,313.9 90.4,361.6 138.1,277.6 45.0,252.0 138.1,226.4 90.4,142.4 174.4,190.1" fill="none" stroke="#a8853f" stroke-width="1.6" stroke-linejoin="round"/>
         <polygon class="frame2" points="200.0,114.0 222.6,197.5 297.6,154.4 254.5,229.4 338.0,252.0 254.5,274.6 297.6,349.6 222.6,306.5 200.0,390.0 177.4,306.5 102.4,349.6 145.5,274.6 62.0,252.0 145.5,229.4 102.4,154.4 177.4,197.5" fill="none" stroke="#a8853f" stroke-width="1.2" stroke-linejoin="round"/>
-        <ellipse class="core" cx="200" cy="254" rx="126" ry="92" fill="url(#tsbCore)"/>
+        <ellipse class="ground" cx="200" cy="472" rx="156" ry="30" fill="url(#tsbGround)"/>
+        <circle class="bulb" cx="200" cy="252" r="122" fill="url(#tsbBulb)"/>
+        <ellipse class="core" cx="200" cy="252" rx="96" ry="78" fill="url(#tsbCore)"/>
+        <circle class="bulbCore" cx="200" cy="252" r="40" fill="url(#tsbCore2)"/>
         <g class="finial">
           <path d="M200 426 l-9 19 h18 z" fill="#c2a05a"/>
           <circle cx="200" cy="458" r="7" fill="#c2a05a"/>
